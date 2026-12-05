@@ -1,7 +1,9 @@
+import type { FeatureRuntime } from '@auto-mas/plugin-sdk/server/features'
 import { adapterFeature } from '@auto-mas/plugin-sdk/server/adapters'
-import { m9a, m9aAccountTask } from './lib/game-plugins/m9a.ts'
+import { createM9a, m9aAccountTask } from './lib/game-plugins/m9a.ts'
 import { registerMaaChoices } from './shared/maa/form-options.ts'
 
-export default function createFeature() {
+export default function createFeature({ files }: FeatureRuntime) {
+  const m9a = createM9a(files.forPlugin('m9a'))
   return adapterFeature(m9a, { icon: new URL('./assets/m9a.png', import.meta.url), apply(ctx) { registerMaaChoices(ctx, m9a.id, m9aAccountTask) } })
 }
