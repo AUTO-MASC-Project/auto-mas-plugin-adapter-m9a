@@ -1,6 +1,7 @@
 import type { PluginFiles } from '@auto-mas/plugin-sdk/server/files'
 import type { AdapterSpec } from '@auto-mas/plugin-sdk/server/adapters'
 import { planRun, type MaaRunInput } from '../../shared/maa/project.ts'
+import type { MaaTaskQueueItem } from '../../shared/maa/task-queue.ts'
 import type { Input } from '@auto-mas/plugin-sdk/server/ui'
 import { maaFlavorRuntime, matchesSelection, taskForEntry, type MaaProject } from '../../shared/game-plugins/maafw-flavor.ts'
 import { optionalText } from '../../shared/game-plugins/native.ts'
@@ -24,11 +25,11 @@ export function m9aInput(project: MaaProject, input: MaaRunInput, account: Input
   if (project.name.toLowerCase() !== 'm9a') throw new Error('请选择 M9A 官方项目的 ProjectInterface V2 文件')
   const selection = planRun(project, { ...input, requiredOptions: undefined })
   const tasks = selection.tasks.filter(task => m9aAccountTask(task.entry))
-  if (Array.isArray(account.tasks) && account.tasks.length && tasks.length !== selection.tasks.length) {
+  if ((input.taskQueue || Array.isArray(account.tasks) && account.tasks.length) && tasks.length !== selection.tasks.length) {
     throw new Error('M9A 账号队列包含由专项自动安排或需要交互的任务')
   }
   if (!tasks.length) throw new Error('M9A 队列没有可执行任务，请添加至少一个支持无人值守的上游任务')
-  const selected = tasks.map(task => task.name)
+  const selected: MaaTaskQueueItem[] = tasks.map(task => task.instance ?? { name: task.name })
   const options = { ...input.options }
 
   if (tasks.some(task => task.entry === 'redeem_code') && declaredInput(project, redeem, redeemInput)?.default === '占位') {
@@ -52,11 +53,12 @@ export function m9aInput(project: MaaProject, input: MaaRunInput, account: Input
   const close = taskForEntry(project, selection, 'Close1999')
   if (nickname && switchTask && switchOption) {
     options[switchOption] = { ...options[switchOption] as Record<string, string> | undefined, 账号: nickname }
-    selected.unshift(switchTask.name)
+    selected.unshift({ name: switchTask.name })
   }
-  if (start) selected.unshift(start.name)
-  if (close && !managedGame) selected.push(close.name)
-  const decorated = { ...input, controller: selection.controller.name, resource: selection.resource.name, options, tasks: selected }
+  if (start) selected.unshift({ name: start.name })
+  if (close && !managedGame) selected.push({ name: close.name })
+  const decorated = { ...input, controller: selection.controller.name, resource: selection.resource.name, options,
+    tasks: selected.map(task => task.name), taskQueue: input.taskQueue && selected }
   planRun(project, decorated)
   return decorated
 }
