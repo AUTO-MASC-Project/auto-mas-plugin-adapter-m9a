@@ -8,6 +8,9 @@ import { optionalText } from '../../shared/game-plugins/native.ts'
 
 const lifecycle = new Set(['StartUp', 'SwitchAccount', 'Close1999'])
 const needsNavigation = new Set(['8bit', 'CritterCrash', 'MusesBoxStartParty', 'PreStormProtocolStart', 'CompleteInduction'])
+const githubPattern = /(?:^|[/:])MAA1999\/M9A(?:\.git)?\/?$/iu
+/** Long running tasks get an hour by default, as in the original. */
+const longTasks = new Set(['Limbo', 'Lucidscape'])
 const redeem = '自定义兑换码'
 const redeemInput = '兑换码'
 
@@ -22,7 +25,7 @@ function declaredInput(project: MaaProject, option: string, input: string) {
 }
 
 export function m9aInput(project: MaaProject, input: MaaRunInput, account: Input, managedGame = false): MaaRunInput {
-  if (project.name.toLowerCase() !== 'm9a') throw new Error('请选择 M9A 官方项目的 ProjectInterface V2 文件')
+  if (project.name.trim().toLowerCase() !== 'm9a' && !githubPattern.test(project.github?.trim() ?? '')) throw new Error('请选择 M9A 官方项目的 ProjectInterface V2 文件')
   const selection = planRun(project, { ...input, requiredOptions: undefined })
   const tasks = selection.tasks.filter(task => m9aAccountTask(task.entry))
   if ((input.taskQueue || Array.isArray(account.tasks) && account.tasks.length) && tasks.length !== selection.tasks.length) {
@@ -38,6 +41,12 @@ export function m9aInput(project: MaaProject, input: MaaRunInput, account: Input
     if (code === undefined || code === '占位') options[redeem] = { ...aliases, [redeemInput]: '' }
   }
 
+  const switchNames = new Set(selection.tasks.filter(task => task.entry === 'SwitchAccount').map(task => {
+    const key = taskForEntry(project, selection, 'SwitchAccount')?.option?.find(name => declaredInput(project, name, '账号'))
+    const value = key && (task.instance?.options?.[key] as Record<string, string> | undefined)?.账号 || key && (input.options?.[key] as Record<string, string> | undefined)?.账号
+    return typeof value === 'string' ? value.trim() : ''
+  }).filter(Boolean))
+  if (switchNames.size > 1) throw new Error('M9A 队列包含多个不同的切换账号任务，请按账号拆分为不同的账号配置')
   const switchTask = taskForEntry(project, selection, 'SwitchAccount')
   const switchOption = switchTask?.option?.find(key => {
     const option = project.options.get(key)
@@ -57,7 +66,12 @@ export function m9aInput(project: MaaProject, input: MaaRunInput, account: Input
   }
   if (start) selected.unshift({ name: start.name })
   if (close && !managedGame) selected.push({ name: close.name })
-  const decorated = { ...input, controller: selection.controller.name, resource: selection.resource.name, options,
+  const limits = { ...input.taskTimeLimits }
+  for (const task of project.tasks) {
+    const origin = (task as { origin?: string }).origin ?? task.name
+    if (longTasks.has(task.entry) && !Object.hasOwn(limits, origin)) limits[origin] = 60
+  }
+  const decorated = { ...input, taskTimeLimits: limits, abortEntries: ['SwitchAccount'], nonFatalEntries: ['Close1999'], controller: selection.controller.name, resource: selection.resource.name, options,
     tasks: selected.map(task => task.name), taskQueue: input.taskQueue && selected }
   planRun(project, decorated)
   return decorated
