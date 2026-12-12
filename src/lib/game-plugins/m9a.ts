@@ -82,7 +82,7 @@ export function createM9a(files: PluginFiles): AdapterSpec {
     id: 'm9a', title: '重返未来：1999 · M9A', group: '游戏专项',
     description: '运行 M9A 项目，按上游控制方式安排启动、官服切号与关闭任务。PC 端需先打开游戏。',
     ...maaFlavorRuntime(files, 'm9a', m9aInput, [
-      { key: 'officialAccount', label: '官服切换目标账号（可选）', hint: '填 M9A 原生切号任务使用的账号名。此项仅用于官服资源。' },
+      { key: 'officialAccount', label: '官服切换目标账号（可选）', section: '登录凭证', hint: 'M9A 切号任务使用的账号名，仅官服资源生效。' },
     ]),
   }
 }
