@@ -81,6 +81,13 @@ export function createM9a(files: PluginFiles): AdapterSpec {
   return {
     id: 'm9a', title: '重返未来：1999 · M9A', group: '游戏专项',
     isolation: { mode: 'copy' },
+    links: [{ label: '预览项目', href: '/plugins?plugin=maafw-projects' }],
+    exceptions: [{
+      kind: 'ui.editor',
+      summary: '任务实例队列由插件自带的编辑器编辑',
+      reason: '任务实例可以重复添加，每项都有自己的运行星期和 ProjectInterface 选项，声明式字段表达不了这种列表。',
+      scope: ['taskQueue'],
+    }],
     description: '运行 M9A 项目，按上游控制方式安排启动、官服切号与关闭任务。PC 端需先打开游戏。',
     ...maaFlavorRuntime(files, 'm9a', m9aInput, [
       { key: 'officialAccount', label: '官服切换目标账号（可选）', section: '登录凭证', hint: 'M9A 切号任务使用的账号名，仅官服资源生效。' },
