@@ -1,5 +1,6 @@
 import type { PluginFiles } from '@auto-mas/plugin-sdk/server/files'
-import { maaFieldsFor, maaObserver, maaRunHooks, maaRunInput, maaRunScope, prepareMaa, sealMaaAccount, type AdapterSpec } from '../adapters.ts'
+import { maaFieldsFor, maaManagedGame, maaNeedsWindow, maaObserver, maaRunHooks, maaRunInput, maaRunScope, maaTargetInput, prepareMaa, sealMaaAccount, type AdapterSpec } from '../adapters.ts'
+import type { RunTarget } from '@auto-mas/plugin-sdk/server/run-lifecycle'
 import { maaFromLegacy } from '../maa/policy.ts'
 import { updateBeforeRun } from '../maa/auto-update.ts'
 import type { Script } from '@auto-mas/plugin-sdk/server/execution'
@@ -30,7 +31,6 @@ const overrideSection = '控制器与选项覆盖'
 const scriptLayout: Record<string, string> = {
   projectPath: projectSection, controller: projectSection, resource: projectSection, preset: projectSection, tasks: projectSection,
   taskQueue: projectSection, projectOptions: projectSection,
-  address: '关联设备', adbPath: '关联设备', windowHandle: '关联设备',
   taskTimeLimit: policySection, taskTimeLimits: policySection, dailyOnceTasks: policySection, weeklyOnceTasks: policySection, monthlyOnceTasks: policySection,
   adbScreencapMethods: controlSection, adbInputMethods: controlSection, win32ScreencapMethod: controlSection, win32MouseMethod: controlSection, win32KeyboardMethod: controlSection,
   agentPython: environmentSection, agentNodeRoot: environmentSection, nativePython: environmentSection, nativeLibraries: environmentSection,
@@ -47,12 +47,11 @@ export const maaFlavorScriptSections: FormSection[] = [
 /** Account fields without a section stay in the host's「专项配置」card next to the task plan, so they come first. */
 const accountLayout: Record<string, string> = {
   controller: overrideSection, resource: overrideSection, projectOptions: overrideSection,
-  address: '运行设备', windowHandle: '运行设备',
 }
 export const maaFlavorAccountSections: FormSection[] = [
   { title: overrideSection, description: '只在本账号需要不同控制器、资源或项目选项时填写。', collapsed: true },
 ]
-const accountOrder = [undefined, '登录凭证', '运行设备', overrideSection]
+const accountOrder = [undefined, '登录凭证', overrideSection]
 function placeAccountFields(fields: Field[]) {
   const placed = fields.map(field => field.section || !accountLayout[field.key] ? field : { ...field, section: accountLayout[field.key] })
   const rank = (field: Field) => { const index = accountOrder.indexOf(field.section); return index < 0 ? 1 : index }
@@ -61,13 +60,14 @@ function placeAccountFields(fields: Field[]) {
 
 export function maaFlavorRuntime(files: PluginFiles, id: string, decorate: Decorate, accountFields: Field[],
   legacyAccount?: (data: Input) => Input): Pick<AdapterSpec,
-  'usesPlan' | 'scriptFields' | 'scriptSections' | 'accountFields' | 'accountSections' | 'prepare' | 'prepareAccount' | 'validateAccount' | 'run' | 'runDefaults' | 'parseTaskLog' | 'observeLog' | 'fromLegacy'> {
-  async function accountRun(script: Script, account: Input, runtime = false) {
+  'usesPlan' | 'targets' | 'scriptFields' | 'scriptSections' | 'accountFields' | 'accountSections' | 'prepare' | 'prepareAccount' | 'validateAccount' | 'run' | 'runDefaults' | 'parseTaskLog' | 'observeLog' | 'fromLegacy'> {
+  /** Without a target the run is only being validated, and the selected game decides whether the game is managed. */
+  async function accountRun(script: Script, account: Input, target?: RunTarget) {
     const defaults = maaRunInput({ ...script, ...script.adapterConfig as Input | undefined }, script.tasks)
     const input = applyMaaAccountSettings(defaults, account)
     const project = await loadProject(input.projectPath)
-    const effective = runtime ? activeMaaTaskQueue(input) : input
-    return decorate(project, { ...effective, projectPath: project.path, ...runtime && { lenient: true } }, account, Boolean(script.gameId))
+    const effective = target ? { ...activeMaaTaskQueue(input), ...maaTargetInput(target), lenient: true } : input
+    return decorate(project, { ...effective, projectPath: project.path }, account, target ? maaManagedGame(target) : Boolean(script.gameId))
   }
 
   return {
@@ -75,6 +75,7 @@ export function maaFlavorRuntime(files: PluginFiles, id: string, decorate: Decor
     fromLegacy: (legacy, scope) => ({ ...maaFromLegacy(legacy, scope), ...scope === 'account' && legacyAccount?.(legacy.config) }),
     prepareAccount: (script, input) => sealMaaAccount(files, script, input),
     usesPlan: true,
+    targets: { supports: [{ kind: 'emulator' }, { kind: 'pc' }, { kind: 'other' }], window: maaNeedsWindow },
     accountFields: placeAccountFields([...maaAccountFields(id), ...accountFields]),
     accountSections: maaFlavorAccountSections,
     scriptFields: maaFieldsFor(id).map(field => ({
@@ -94,7 +95,7 @@ export function maaFlavorRuntime(files: PluginFiles, id: string, decorate: Decor
     run: async (script, options) => {
       options.signal.throwIfAborted()
       await updateBeforeRun({ ...script, ...script.adapterConfig as Input | undefined }, options)
-      const input = await accountRun(script, script.accountConfig as Input ?? {}, true)
+      const input = await accountRun(script, script.accountConfig as Input ?? {}, options.target ?? { kind: 'other' })
       await runMaaSelected(input, options, files, maaRunScope(script, { ...script, ...script.adapterConfig as Input | undefined }))
     },
   }
