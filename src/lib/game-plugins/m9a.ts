@@ -5,6 +5,7 @@ import type { MaaTaskQueueItem } from '../../shared/maa/task-queue.ts'
 import type { Input } from '@auto-mas/plugin-sdk/server/ui'
 import { maaFlavorRuntime, matchesSelection, taskForEntry, type MaaProject } from '../../shared/game-plugins/maafw-flavor.ts'
 import { optionalText } from '../../shared/game-plugins/native.ts'
+import { maaOptionSources } from '../../shared/maa/form-options.ts'
 
 const lifecycle = new Set(['StartUp', 'SwitchAccount', 'Close1999'])
 const needsNavigation = new Set(['8bit', 'CritterCrash', 'MusesBoxStartParty', 'PreStormProtocolStart', 'CompleteInduction'])
@@ -92,5 +93,6 @@ export function createM9a(files: PluginFiles): AdapterSpec {
     ...maaFlavorRuntime(files, 'm9a', m9aInput, [
       { key: 'officialAccount', label: '官服切换目标账号（可选）', section: '登录凭证', hint: 'M9A 切号任务使用的账号名，仅官服资源生效。' },
     ]),
+    optionSources: maaOptionSources('m9a', m9aAccountTask),
   }
 }
