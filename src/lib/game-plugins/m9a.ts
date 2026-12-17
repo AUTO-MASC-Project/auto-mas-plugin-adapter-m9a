@@ -86,7 +86,7 @@ export function createM9a(files: PluginFiles): AdapterSpec {
     exceptions: [{
       kind: 'ui.editor',
       summary: '任务实例队列由插件自带的编辑器编辑',
-      reason: '任务实例可以重复添加，每项都有自己的运行星期和 ProjectInterface 选项，声明式字段表达不了这种列表。',
+      reason: '任务实例可以重复添加，每项都有自己的显示名和 ProjectInterface 选项，声明式字段表达不了这种列表。',
       scope: ['taskQueue'],
     }],
     description: '运行 M9A 项目，按上游控制方式安排启动、官服切号与关闭任务。PC 端可关联游戏配置由宿主启动，或先自行打开游戏。',
