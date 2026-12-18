@@ -82,7 +82,7 @@ export function createM9a(files: PluginFiles): AdapterSpec {
   return {
     id: 'm9a', title: '重返未来：1999 · M9A', group: '游戏专项',
     isolation: { mode: 'copy' },
-    links: [{ label: '预览项目', href: '/plugins?plugin=maafw-projects' }],
+    links: [{ label: '脚本程序', href: '/installations' }],
     exceptions: [{
       kind: 'ui.editor',
       summary: '任务实例队列由插件自带的编辑器编辑',
