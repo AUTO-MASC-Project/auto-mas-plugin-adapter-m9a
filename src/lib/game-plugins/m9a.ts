@@ -91,7 +91,7 @@ export function createM9a(files: PluginFiles): AdapterSpec {
     }],
     description: '运行 M9A 项目，按上游控制方式安排启动、官服切号与关闭任务。PC 端可关联游戏配置由宿主启动，或先自行打开游戏。',
     ...maaFlavorRuntime(files, 'm9a', m9aInput, [
-      { key: 'officialAccount', label: '官服切换目标账号（可选）', section: '登录凭证', hint: 'M9A 切号任务使用的账号名，仅官服资源生效。' },
+      { key: 'officialAccount', label: '官服切换目标账号（可选）', level: 2, section: '登录凭证', hint: 'M9A 切号任务使用的账号名，仅官服资源生效。' },
     ]),
     optionSources: maaOptionSources('m9a', m9aAccountTask),
   }
