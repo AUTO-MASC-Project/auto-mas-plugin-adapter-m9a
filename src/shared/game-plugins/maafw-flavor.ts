@@ -74,7 +74,7 @@ export function maaFlavorRuntime(files: PluginFiles, id: string, decorate: Decor
     // The original counted days from 04:00 Beijing time.
     gameClock: serverClock('国服', 8, 4),
     plans: { fromLegacy: maaPlanFromLegacy },
-    targets: { supports: [{ kind: 'emulator' }, { kind: 'pc' }, { kind: 'other' }], window: maaNeedsWindow },
+    targets: { supports: [{ kind: 'emulator' }, { kind: 'pc' }, { kind: 'other' }], desktopSession: true, window: maaNeedsWindow },
     accountFields: placeAccountFields([...maaAccountFields(id), ...accountFields]),
     accountSections: maaFlavorAccountSections,
     scriptFields: maaFieldsFor(id).map(field => ({
